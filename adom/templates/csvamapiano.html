@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Amapiano Pattern Matching</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            max-width: 1000px;
+            margin: auto;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .upload-form {
+            background: #f4f4f4;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background: #5cb85c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #4cae4c;
+        }
+        .results {
+            margin-top: 20px;
+        }
+        .error {
+            color: #d9534f;
+            font-weight: bold;
+        }
+        .success {
+            color: #5cb85c;
+            font-weight: bold;
+        }
+        .match-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .match-item {
+            background: #e9e9e9;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+        .file-info {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        .song-result {
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+        .song-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: #333;
+        }
+        .stats {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #eef;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Amapiano Pattern Matching</h1>
+
+    <div class="upload-form">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="short_audio">Upload Short Audio Pattern (TXT):</label>
+                <input type="file" name="short_audio" id="short_audio" accept=".txt" required>
+                <p><small>Upload a TXT file containing the audio pattern you want to match</small></p>
+            </div>
+            <button type="submit">Find Matches in Amapiano Library</button>
+        </form>
+    </div>
+
+    {% if results %}
+    <div class="results">
+        {% if results.error %}
+            <p class="error">Error: {{ results.error }}</p>
+        {% else %}
+            <div class="stats">
+                <p class="success">Processed {{ results.files_processed }} files in {{ results.processing_time }} seconds</p>
+                <p>Found matches in {{ results.files_matched }} files</p>
+                <p>Short audio: {{ results.short_file_name }} ({{ results.short_samples }} samples)</p>
+            </div>
+
+            {% if results.all_results %}
+                <h2>Top Matches Across Library:</h2>
+                {% for song in results.all_results %}
+                <div class="song-result">
+                    <div class="song-header">
+                        {{ song.file_name }} ({{ song.samples }} samples)
+                    </div>
+                    <ul class="match-list">
+                        {% for match in song.matches %}
+                        <li class="match-item">
+                            Match {{ forloop.counter }}:
+                            From {{ match.start }} to {{ match.end }}
+                            (correlation: {{ match.correlation|floatformat:4 }})
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No matches found in any files</p>
+            {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</body>
+</html>

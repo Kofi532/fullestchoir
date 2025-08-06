@@ -1,0 +1,43 @@
+<div class="container">
+    <h2>Amapiano Audio Analysis</h2>
+    
+    <!-- Form errors display -->
+    {% if form.errors %}
+    <div class="alert alert-danger">
+        {% for field, errors in form.errors.items %}
+            {% for error in errors %}
+                {{ error }}<br>
+            {% endfor %}
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <form id="audioForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" id="submitBtn" class="btn btn-primary">Generate CSV</button>
+    </form>
+
+    <!-- Loading spinner -->
+    <div id="loadingSpinner" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Processing audio file, please wait...</p>
+    </div>
+</div>
+
+<script>
+document.getElementById('audioForm').addEventListener('submit', function(e) {
+    const submitBtn = document.getElementById('submitBtn');
+    const spinner = document.getElementById('loadingSpinner');
+    
+    submitBtn.disabled = true;
+    spinner.style.display = 'block';
+    
+    setTimeout(() => {
+        submitBtn.disabled = false;
+        spinner.style.display = 'none';
+    }, 30000);
+});
+</script>

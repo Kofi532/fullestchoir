@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AsedaChorale</title>
+  <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .nav-link.active {
+      font-weight: bold;
+    }
+    .container {
+      margin-top: 20px;
+    }
+    .navbar {
+      background: linear-gradient(135deg, #b5651d, #8d5524);
+    }
+    .navbar-brand, .nav-link {
+      color: #f3f3f3 !important;
+    }
+    .nav-link:hover, .nav-link:focus {
+      color: #ffd700 !important;
+    }
+    .nav-link.active {
+      color: #ffddaa !important;
+      font-weight: bold;
+    }
+    #countdown {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #b5651d;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .alert-important {
+      border-color: #f5c6cb;
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+    .alert-important h4 {
+      font-size: 1.25rem;
+      font-weight: bold;
+    }
+    .alert-important p {
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="afriq-container" class="container">
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <a class="navbar-brand" href="/">AsedaChorale</a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">HOME</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/anglican/' %}active{% endif %}" href="/anglican/">ANGLICAN</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/presby/' %}active{% endif %}" href="/presby/">P.H.B</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/mhb/' %}active{% endif %}" href="/mhb/">M.H.B</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/anthems/' %}active{% endif %}" href="/anthems/">ANTHEMS/ HIGHLIFES</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == '/contact/' %}active{% endif %}" href="/contact/">CONTACT US</a>
+          </li>
+          {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'logout' %}">LOGOUT</a>
+          </li>
+          {% else %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'login' %}">LOGIN</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Input Box for Group Recording Code (Conditional) -->
+    {% if hymn_number %}
+    <div id="group-recording-code" class="mt-4">
+      <form method="post" action="{% url 'join_group_recording' %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="recordingCode">Enter code to join group recording:</label>
+          <input type="text" class="form-control" id="recordingCode" name="recording_code" placeholder="Enter alphanumeric code" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit</button>
+      </form>
+      {% if not selected_voice_part %}
+      <div class="alert alert-important mt-3">
+        <h4>Attention Required!</h4>
+        <p>To make a recording, you will have to select a voice part.</p> 
+      </div>
+      {% endif %}
+    </div>
+    {% if selected_voice_part %}
+    <!-- 'Record with others' Button (Conditional) -->
+    <div id="recording-init-container" class="my-4">
+      <button id="recordWithOthers" class="btn btn-primary">Record with others</button>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Display Random Letters -->
+    {% if random_letters %}
+    <div class="alert alert-info text-center mt-3">
+      <strong>Hymn Code:</strong> {{ random_letters }}
+      <p><a href="/final_audio/">Click here </a>to listen to the results of the group audio.</p>
+    </div>
+    {% endif %}
+
+    {% if hymn_number %}
+
+    <!-- MIDI Player -->
+    <div id="konva-container" class="my-4"></div>
+    <div id="midi-container" class="my-4">
+      {% if hymn_numbers %}
+      {% if request.path != '/presby/' %}
+      <div>
+        <midi-player src="{% url 'download_midi' %}" id="midiPlayer" sound-font></midi-player>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+    <!-- Recording and Playback Feature -->
+    <div id="recording-container" class="my-4" style="display: none;">
+      <div id="countdown" class="d-none">3</div>
+      <button id="startRecord" class="btn btn-primary">Start Recording</button>
+      <button id="stopRecord" class="btn btn-danger" disabled>Stop Recording</button>
+      <button id="playBack" class="btn btn-success" disabled>Play Back</button>
+      <button id="restartRecord" class="btn btn-warning" style="display: none;">Restart Recording</button>
+      <audio id="audioPlayback" controls class="mt-3" hidden></audio>
+      <form id="audioForm" method="post" action="{% url 'upload_audio' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="audio_data" id="audioData">
+        <button type="submit" class="btn btn-info" id="sendButton" disabled>Send</button>
+      </form>
+    </div>
+
+    <!-- Main Content -->
+    <main id="workafriq">
+      <div class="container">
+        {% block content %}
+        {% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal for Singing Instructions -->
+  <div class="modal fade" id="singAlongModal" tabindex="-1" role="dialog" aria-labelledby="singAlongModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="singAlongModalLabel">Sing Along Instructions</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          Please sing along with the notes being played in the media.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="confirmSingAlong">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.22.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.4.0"></script>
+  <script>
+let mediaRecorder;
+let audioChunks = [];
+let isRecording = false;
+
+const recordWithOthersButton = document.getElementById('recordWithOthers');
+const recordingContainer = document.getElementById('recording-container');
+const startRecordButton = document.getElementById('startRecord');
+const stopRecordButton = document.getElementById('stopRecord');
+const playBackButton = document.getElementById('playBack');
+const restartRecordButton = document.getElementById('restartRecord');
+const audioPlayback = document.getElementById('audioPlayback');
+const midiPlayer = document.getElementById('midiPlayer');
+const audioDataInput = document.getElementById('audioData');
+const sendButton = document.getElementById('sendButton');
+const countdown = document.getElementById('countdown');
+const singAlongModal = new bootstrap.Modal(document.getElementById('singAlongModal'));
+const confirmSingAlongButton = document.getElementById('confirmSingAlong');
+
+recordWithOthersButton.addEventListener('click', () => {
+  {% if user.is_authenticated %}
+  singAlongModal.show(); // Show the modal
+  {% else %}
+  window.location.href = "{% url 'login' %}?next={{ request.path }}";
+  {% endif %}
+});
+
+confirmSingAlongButton.addEventListener('click', () => {
+  singAlongModal.hide(); // Hide the modal
+  recordingContainer.style.display = 'block';
+  recordWithOthersButton.style.display = 'none';
+  startRecordButton.click(); // Trigger the countdown
+});
+
+startRecordButton.addEventListener('click', async () => {
+  if (isRecording) return; // Prevent multiple recordings
+  countdown.classList.remove('d-none');
+  let countdownValue = 3;
+  countdown.innerText = countdownValue;
+
+  const countdownInterval = setInterval(() => {
+    countdownValue--;
+    countdown.innerText = countdownValue;
+    if (countdownValue === 0) {
+      clearInterval(countdownInterval);
+      countdown.classList.add('d-none');
+      startRecording();
+    }
+  }, 1000);
+});
+
+function startRecording() {
+  audioChunks = [];
+  isRecording = true;
+  navigator.mediaDevices.getUserMedia({
+    audio: {
+      sampleRate: 48000, // Higher sample rate
+      channelCount: 2,   // Stereo sound
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: false // Set to false for manual control
+    }
+  }).then(stream => {
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' }); // Use WebM format for better compression
+    mediaRecorder.start();
+
+    mediaRecorder.addEventListener("dataavailable", event => {
+      audioChunks.push(event.data);
+    });
+
+    mediaRecorder.addEventListener("stop", () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      const audioUrl = URL.createObjectURL(audioBlob);
+      audioPlayback.src = audioUrl;
+      audioPlayback.hidden = false;
+
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = () => {
+        audioDataInput.value = reader.result;
+        sendButton.disabled = false;
+      };
+    });
+
+    stopRecordButton.disabled = false;
+    playBackButton.disabled = true;
+    restartRecordButton.style.display = 'none';
+    startRecordButton.disabled = true;
+
+    midiPlayer.currentTime = 0; // Reset the MIDI player to start from the beginning
+    midiPlayer.start(); // Start playing MIDI
+    midiPlayer.addEventListener('ended', () => {
+      if (isRecording) mediaRecorder.stop();
+    });
+  });
+}
+
+stopRecordButton.addEventListener('click', () => {
+  if (!isRecording) return;
+  mediaRecorder.stop();
+  midiPlayer.pause(); // Stop MIDI player if recording is stopped manually
+  isRecording = false;
+  stopRecordButton.disabled = true;
+  playBackButton.disabled = false;
+  startRecordButton.disabled = false; // Re-enable startRecord button after stopping the recording
+  restartRecordButton.style.display = 'inline-block';
+});
+
+restartRecordButton.addEventListener('click', () => {
+  audioPlayback.src = '';
+  audioPlayback.hidden = true;
+  audioDataInput.value = '';
+  sendButton.disabled = true;
+  startRecordButton.disabled = false;
+  restartRecordButton.style.display = 'none';
+});
+
+playBackButton.addEventListener('click', () => {
+  audioPlayback.play();
+});
+
+  </script>
+</body>
+</html>

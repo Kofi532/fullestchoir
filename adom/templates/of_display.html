@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        <!-- Primary Meta Tags -->
+        <meta name="title" content="{{ hymn_content }} - Full Choir Hymn Player">
+        <meta name="description" content="Experience the harmony of treble, alto, tenor, and bass chords with '{{ hymn_content }}' on Full Choir. Customize voice volumes, record, and visualize synchronized animations for an immersive choral experience.">
+        <meta name="keywords" content="hymn player, fullchoir, music chords, choir recordings, treble, alto, tenor, bass, hymn '{{ hymn_content }}', choral practice, group recordings">
+        <meta name="author" content="Full Choir Team">
+        <meta name="robots" content="index, follow">
+        <meta name="theme-color" content="#0A74DA">
+        
+        <!-- Open Graph / Social Media Meta Tags -->
+        <meta property="og:title" content="{{ hymn_content }} - Full Choir Hymn Player">
+        <meta property="og:description" content="Join '{{ hymn_content }}' on Full Choir. Adjust voice parts, make individual or group recordings, and visualize your performance with interactive animations.">
+        <meta property="og:url" content="https://fullchoir.com/song/{{ hymn_content|urlencode }}">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://fullchoir.com/assets/images/{{ hymn_content|slugify }}-thumbnail.jpg">
+        <meta property="og:site_name" content="Full Choir">
+        
+        <!-- Twitter Meta Tags -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ hymn_content }} - Full Choir Hymn Player">
+        <meta name="twitter:description" content="Discover '{{ hymn_content }}' on Full Choir. Adjust voice parts, enjoy synchronized animations, and make memorable choral recordings.">
+        <meta name="twitter:image" content="https://fullchoir.com/assets/images/{{ hymn_content|slugify }}-thumbnail.jpg">
+        
+        <!-- Canonical URL -->
+        <link rel="canonical" href="https://fullchoir.com/song/{{ hymn_content|urlencode }}">
+        
+        <!-- Favicon -->
+        <link rel="icon" type="image/png" href="https://fullchoir.com/assets/favicon.png">
+    </head>
+    
+    <script src="https://cdn.jsdelivr.net/npm/konva@8.4.0/konva.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.39/Tone.min.js"></script>
+
+    <style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #f9f9f9;
+    height: 100vh;
+}
+
+.app-container {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    width: 90%;
+    max-width: 1200px;
+}
+
+.controls-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 20px;
+    background-color: #ffffff;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    flex: 1;
+}
+
+.hymn-stanza {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: #333333;
+    background-color: #f0f8ff;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.volume-controls .control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.range-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.range-inputs label {
+    margin-right: 10px;
+}
+
+#container {
+    flex: 3;
+    background-color: #e0e0e0;
+    height: 600px;
+    border-radius: 8px;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <button onclick="window.history.back();" style="padding: 10px 20px; background-color: #3E2723; color: white; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; transition: background-color 0.3s;">
+            Go Back
+          </button>
+          
+          
+        <div class="controls-container">
+
+            <button id="play-button">Play Chords</button>
+    
+            <div class="volume-controls">
+                <div class="control">
+                    <label for="treble-volume">Treble Volume</label>
+                    <input type="range" id="treble-volume" min="0" max="20" step="0.1" value="1">
+                </div>
+                <div class="control">
+                    <label for="alto-volume">Alto Volume</label>
+                    <input type="range" id="alto-volume" min="0" max="20" step="0.1" value="1">
+                </div>
+                <div class="control">
+                    <label for="tenor-volume">Tenor Volume</label>
+                    <input type="range" id="tenor-volume" min="0" max="20" step="0.1" value="1">
+                </div>
+                <div class="control">
+                    <label for="bass-volume">Bass Volume</label>
+                    <input type="range" id="bass-volume" min="0" max="20" step="0.1" value="1">
+                </div>
+            </div>
+
+    
+            <div class="range-inputs">
+                <label for="start-index">Start Index:</label>
+                <input type="number" id="start-index" min="0" value="0">
+                <label for="end-index">End Index:</label>
+                <input type="number" id="end-index" min="0" value="{{ total_duration|safe }}">
+                <label for="">{{ hymn_content|safe }}</label>
+            </div>
+        </div>
+    
+        <div id="container"></div>
+    </div>
+
+    <script>
+        // Define the treble, alto, tenor, and bass lists
+        const treble = {{ treble|safe }};
+        const alto = {{ alto|safe }};
+        const tenor = {{ tenor|safe }};
+        const bass = {{ bass|safe }};
+
+        // Global variables for balls and timers
+        let balls = [];
+        let animationTimers = [];
+
+        // Function to parse notes and durations from the list format
+        function parseNoteDuration(noteString) {
+            const [note, duration] = noteString.split(" ");
+            return { note, duration: parseFloat(duration) };
+        }
+
+        // Function to create and instantly position balls for each ruler
+        function createBall(rulerX, positions) {
+            const radius = 10; // Radius of the ball
+            const ball = new Konva.Circle({
+                x: rulerX,
+                y: 50 + (positions[0][0] - 1) * tickGap, // Initial position aligned with tick mark
+                radius: radius,
+                fill: 'red',
+            });
+
+            layer.add(ball);
+            balls.push(ball); // Keep track of the ball
+            layer.draw();
+
+            let currentTime = 0;
+
+            // Schedule ball to appear at each position in 'positions' list
+            positions.forEach(([label, duration]) => {
+                const yPosition = 50 + (label - 1) * tickGap; // Exact y-axis position of the label
+
+                const timer = setTimeout(() => {
+                    ball.position({
+                        x: rulerX,
+                        y: yPosition,
+                    });
+                    layer.draw();
+                }, currentTime * 1000); // Schedule based on currentTime
+
+                animationTimers.push(timer); // Store the timer for clearing
+                currentTime += duration; // Increment total time by each duration
+            });
+        }
+
+
+        async function playChords() {
+            resetAnimations(); // Clear existing animations and reset
+
+            await Tone.start(); // Ensure Tone.js starts after user interaction
+
+            // Get start and end indices from the user inputs
+            const startIndex = parseInt(document.getElementById('start-index').value, 10);
+            const endIndex = parseInt(document.getElementById('end-index').value, 10);
+
+            // Separate synths for each voice
+            const trebleSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'square' },
+                envelope: { attack: 0.1, decay: 0.2, sustain: 1.0, release: 0.5 },
+            }).toDestination();
+            trebleSynth.volume.value = 1; // Initial volume for treble
+
+            const altoSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'square' },
+                envelope: { attack: 0.1, decay: 0.2, sustain: 1.0, release: 0.5 },
+            }).toDestination();
+            altoSynth.volume.value = 1; // Initial volume for alto
+
+            const tenorSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'square' },
+                envelope: { attack: 0.1, decay: 0.2, sustain: 1.0, release: 0.5 },
+            }).toDestination();
+            tenorSynth.volume.value = 1; // Initial volume for tenor
+
+            const bassSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'square' },
+                envelope: { attack: 0.1, decay: 0.2, sustain: 1.0, release: 0.5 },
+            }).toDestination();
+            bassSynth.volume.value = 1; // Initial volume for bass
+
+            // Function to play a single voice list with its corresponding synth
+            function playVoice(voice, synth) {
+                let currentTime = 0;
+                // Slice the voice list based on start and end indices
+                const slicedVoice = voice.slice(startIndex, endIndex + 1);  // +1 to include endIndex
+
+                slicedVoice.forEach(noteString => {
+                    const { note, duration } = parseNoteDuration(noteString);
+                    const timer = setTimeout(() => {
+                        synth.triggerAttackRelease(note, duration + "s");
+                    }, currentTime * 1000);
+
+                    animationTimers.push(timer); // Store the timer for clearing
+                    currentTime += duration;
+                });
+            }
+
+            // Play each voice with its corresponding synth
+            playVoice(treble, trebleSynth);
+            playVoice(alto, altoSynth);
+            playVoice(tenor, tenorSynth);
+            playVoice(bass, bassSynth);
+
+            // Start ball movements for each ruler, using the same indices for ball positions
+            createBall(window.innerWidth * 0.1, {{ ball_positions_1|safe }}.slice(startIndex, endIndex + 1)); // Ball for first ruler
+            createBall(window.innerWidth * 0.35, {{ ball_positions_2|safe }}.slice(startIndex, endIndex + 1)); // Ball for second ruler
+            createBall(window.innerWidth * 0.6, {{ ball_positions_3|safe }}.slice(startIndex, endIndex + 1)); // Ball for third ruler
+            createBall(window.innerWidth * 0.85, {{ ball_positions_4|safe }}.slice(startIndex, endIndex + 1)); // Ball for fourth ruler
+
+            // Add event listeners for volume controls
+            document.getElementById('treble-volume').addEventListener('input', (e) => {
+                trebleSynth.volume.value = parseFloat(e.target.value); // Update treble synth volume
+            });
+
+            document.getElementById('alto-volume').addEventListener('input', (e) => {
+                altoSynth.volume.value = parseFloat(e.target.value); // Update alto synth volume
+            });
+
+            document.getElementById('tenor-volume').addEventListener('input', (e) => {
+                tenorSynth.volume.value = parseFloat(e.target.value); // Update tenor synth volume
+            });
+
+            document.getElementById('bass-volume').addEventListener('input', (e) => {
+                bassSynth.volume.value = parseFloat(e.target.value); // Update bass synth volume
+            });
+        }
+
+
+        // Function to clear animations and reset balls
+        function resetAnimations() {
+            // Clear all timers
+            animationTimers.forEach(timer => clearTimeout(timer));
+            animationTimers = []; // Reset timers
+
+            // Remove all existing balls
+            balls.forEach(ball => {
+                ball.destroy();
+            });
+            balls = []; // Reset balls array
+
+            layer.draw(); // Redraw layer to clear old elements
+        }
+
+        // Play chords when button is clicked
+        document.getElementById("play-button").addEventListener("click", playChords);
+
+        // Set up stage and layer globally
+        let stage, layer, rulerHeight, tickGap;
+
+        // Function to set up the stage and layer
+        function setupStage() {
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+
+            stage = new Konva.Stage({
+                container: 'container',
+                width: screenWidth,
+                height: screenHeight,
+            });
+
+            layer = new Konva.Layer();
+            stage.add(layer);
+
+            rulerHeight = screenWidth >= 912 && screenHeight >= 1368
+                ? 1368
+                : screenWidth >= 500 && screenHeight >= 950
+                ? 950
+                : screenHeight * 0.9;
+
+            tickGap = (rulerHeight - 100) / 20;
+        }
+
+        // Function to create and draw the ruler
+        function createRuler(rulerX) {
+            const line = new Konva.Line({
+                points: [rulerX, 50, rulerX, rulerHeight],
+                stroke: 'black',
+                strokeWidth: 2,
+            });
+            layer.add(line);
+
+            for (let i = 1; i <= 21; i++) {
+                const yPosition = 50 + (i - 1) * tickGap;
+                const tick = new Konva.Line({
+                    points: [rulerX - 10, yPosition, rulerX + 10, yPosition],
+                    stroke: 'black',
+                    strokeWidth: 1,
+                });
+                layer.add(tick);
+
+                const label = new Konva.Text({
+                    x: rulerX + 15,
+                    y: yPosition - 8,
+                    text: i.toString(),
+                    fontSize: 14,
+                    fontFamily: 'Arial',
+                    fill: 'black',
+                });
+                layer.add(label);
+            }
+
+            const additionalLabels = [
+                '<d', '<r', '<m', '<f', '<s', '<l', '<t', 'd', 'r', 'm', 'f', 's', 'l',
+                't', 'd>', 'r>', 'm>', 'f>', 's>', 'l>', 't>',
+            ];
+
+            for (let i = 0; i < additionalLabels.length; i++) {
+                const yPosition = 50 + (i) * tickGap;
+                const addLabel = new Konva.Text({
+                    x: rulerX - 30,
+                    y: yPosition - 8,
+                    text: additionalLabels[i],
+                    fontSize: 14,
+                    fontFamily: 'Arial',
+                    fill: 'black',
+                });
+                layer.add(addLabel);
+            }
+
+            layer.draw();
+        }
+
+        // Function to add top labels for rulers
+        function addTopLabels() {
+            const labels = ["Soprano", "Alto", "Tenor", "Bass"];
+            const positions = [
+                window.innerWidth * 0.1,   // X position for first ruler
+                window.innerWidth * 0.35,  // X position for second ruler
+                window.innerWidth * 0.6,   // X position for third ruler
+                window.innerWidth * 0.85,  // X position for fourth ruler
+            ];
+
+            labels.forEach((labelText, index) => {
+                const label = new Konva.Text({
+                    x: positions[index] - 40, // Adjust position to center label
+                    y: 10, // Position near the top
+                    text: labelText,
+                    fontSize: 18,
+                    fontFamily: 'Arial',
+                    fontStyle: 'bold',
+                    fill: 'darkblue',
+                });
+                layer.add(label);
+            });
+
+            layer.draw(); // Redraw the layer to display the labels
+        }
+
+        function initializeRulers() {
+            setupStage();
+            createRuler(window.innerWidth * 0.1);   // First ruler
+            createRuler(window.innerWidth * 0.35);  // Second ruler
+            createRuler(window.innerWidth * 0.6);   // Third ruler
+            createRuler(window.innerWidth * 0.85);  // Fourth ruler
+            addTopLabels(); // Add top labels
+        }
+
+        initializeRulers();
+    </script>
+
+    
+</body>
+</html>

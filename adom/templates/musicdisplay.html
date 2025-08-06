@@ -1,0 +1,297 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{ hymn_verse }} in {{ music_key }} - {{ tune_title }} - FullChoir</title>
+    <meta name="description" content="Experience the harmonious sounds of FullChoir with this hymn: '{{ hymn_verse }}'. This hymn is in the key of {{ music_key }} and features the tune '{{ tune_title }}'. Perfect for choir rehearsals and performances.">
+    <meta name="keywords" content="{{ hymn_verse }}, {{ music_key }}, {{ tune_title }}, choir music, hymns, FullChoir, choir rehearsal tools">
+    <meta name="author" content="FullChoir">
+    <link rel="canonical" href="https://fullchoir.com/song/{{ hymn_verse|urlencode }}">
+
+    <!-- Open Graph for social media sharing -->
+    <meta property="og:title" content="{{ hymn_verse }} in {{ music_key }} - {{ tune_title }} - FullChoir">
+    <meta property="og:description" content="Experience the harmonious sounds of FullChoir with this hymn: '{{ hymn_verse }}'. This hymn is in the key of {{ music_key }} and features the tune '{{ tune_title }}'. Perfect for choir rehearsals and performances.">
+    <meta property="og:url" content="https://fullchoir.com/song/{{ hymn_verse|urlencode }}">
+    <meta property="og:type" content="music.song">
+    <meta property="og:image" content="https://fullchoir.com/static/images/choir-thumbnail.jpg">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ hymn_verse }} in {{ music_key }} - {{ tune_title }} - FullChoir">
+    <meta name="twitter:description" content="Experience the harmonious sounds of FullChoir with this hymn: '{{ hymn_verse }}'. This hymn is in the key of {{ music_key }} and features the tune '{{ tune_title }}'.">
+    <meta name="twitter:image" content="https://fullchoir.com/static/images/choir-thumbnail.jpg">
+
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+        }
+
+        h1, h2 {
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-primary {
+            background-color: #1e90ff;
+            border: none;
+            font-size: 1.2rem;
+            padding: 10px 20px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #1c86ee;
+        }
+
+        .btn-brown {
+            background-color: #8B4513;
+            color: #fff;
+            font-size: 1.2rem;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-brown:hover {
+            background-color: #A0522D;
+        }
+
+        .container {
+            margin-top: 50px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .hymn-details {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .hymn-details .verse {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .info {
+            font-size: 1.1rem;
+        }
+
+        .table {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table thead {
+            background-color: #1e90ff;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .table-striped tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .table-bordered {
+            border: 1px solid #ddd;
+        }
+
+        .table th, .table td {
+            text-align: center;
+            padding: 12px 15px;
+            vertical-align: middle;
+        }
+
+        .table th {
+            font-size: 1.1rem;
+        }
+
+        .table td {
+            font-size: 1rem;
+        }
+
+        .table tbody tr:hover {
+            background-color: #e0f7fa;
+        }
+
+        .volume-control {
+            margin-bottom: 20px;
+        }
+
+        .form-range {
+            width: 80%;
+            margin: 10px 0;
+        }
+
+        .volume-control div {
+            font-size: 1.1rem;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Go Back Button -->
+        <div class="text-start mb-4">
+            <button onclick="window.history.back();" class="btn-brown">Go Back to Search Hymn</button>
+        </div>
+
+        <!-- Hymn Details Section -->
+        <div class="hymn-details">
+            <div class="verse">{{ hymn_verse }}</div>
+            <div class="info">Music Key: {{ music_key }} | Tune Title: {{ tune_title }}</div>
+        </div>
+
+        <h2 class="text-center mb-4">Choir Voice Table</h2>
+
+        <!-- Play Button -->
+        <div class="text-center mb-3">
+            <button id="playButton" class="btn btn-primary">Play</button>
+        </div>
+
+        <!-- Volume Controls -->
+        <div class="text-center volume-control">
+            <div>Treble Volume</div>
+            <input type="range" id="trebleVolume" min="-60" max="0" value="0" class="form-range">
+        </div>
+        <div class="text-center volume-control">
+            <div>Alto Volume</div>
+            <input type="range" id="altoVolume" min="-60" max="0" value="0" class="form-range">
+        </div>
+        <div class="text-center volume-control">
+            <div>Tenor Volume</div>
+            <input type="range" id="tenorVolume" min="-60" max="0" value="0" class="form-range">
+        </div>
+        <div class="text-center volume-control">
+            <div>Bass Volume</div>
+            <input type="range" id="bassVolume" min="-60" max="0" value="0" class="form-range">
+        </div>
+
+        <!-- Choir Table -->
+        <div class="table-responsive">
+            <!--<table class="table table-striped table-bordered" id="choirTable">-->
+            <!--    <thead>-->
+            <!--        <tr>-->
+            <!--            <th>S/N</th>-->
+            <!--            <th>Treble</th>-->
+            <!--            <th>Alto</th>-->
+            <!--            <th>Tenor</th>-->
+            <!--            <th>Bass</th>-->
+            <!--        </tr>-->
+            <!--    </thead>-->
+            <!--    <tbody>-->
+            <!--        {% for row in rows %}-->
+            <!--        <tr>-->
+            <!--            <td>{{ row.0 }}</td>-->
+            <!--            <td>{{ row.1 }}</td>-->
+            <!--            <td>{{ row.2 }}</td>-->
+            <!--            <td>{{ row.3 }}</td>-->
+            <!--            <td>{{ row.4 }}</td>-->
+            <!--        </tr>-->
+            <!--        {% endfor %}-->
+            <!--    </tbody>-->
+            </table>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const playButton = document.getElementById("playButton");
+
+            // Passing the lists from Django context into JavaScript variables
+            const trebleNotes = {{ treble_notes|safe }};
+            const altoNotes = {{ alto_notes|safe }};
+            const tenorNotes = {{ tenor_notes|safe }};
+            const bassNotes = {{ bass_notes|safe }};
+
+            function parseNotes(noteList) {
+                return noteList.map(note => {
+                    const [pitch, duration] = note.split(' ');
+                    return { pitch, duration: parseFloat(duration) };
+                });
+            }
+
+            const trebleParsed = parseNotes(trebleNotes);
+            const altoParsed = parseNotes(altoNotes);
+            const tenorParsed = parseNotes(tenorNotes);
+            const bassParsed = parseNotes(bassNotes);
+
+            // Initialize Volume controls
+            const trebleVolumeControl = document.getElementById("trebleVolume");
+            const altoVolumeControl = document.getElementById("altoVolume");
+            const tenorVolumeControl = document.getElementById("tenorVolume");
+            const bassVolumeControl = document.getElementById("bassVolume");
+
+            // Create Tone.js Volume nodes for each part
+            const trebleVolume = new Tone.Volume(trebleVolumeControl.value).toDestination();
+            const altoVolume = new Tone.Volume(altoVolumeControl.value).toDestination();
+            const tenorVolume = new Tone.Volume(tenorVolumeControl.value).toDestination();
+            const bassVolume = new Tone.Volume(bassVolumeControl.value).toDestination();
+
+            // Update volume as the user adjusts the controls
+            trebleVolumeControl.addEventListener("input", () => {
+                trebleVolume.volume.value = trebleVolumeControl.value;
+            });
+            altoVolumeControl.addEventListener("input", () => {
+                altoVolume.volume.value = altoVolumeControl.value;
+            });
+            tenorVolumeControl.addEventListener("input", () => {
+                tenorVolume.volume.value = tenorVolumeControl.value;
+            });
+            bassVolumeControl.addEventListener("input", () => {
+                bassVolume.volume.value = bassVolumeControl.value;
+            });
+
+            playButton.addEventListener("click", async () => {
+                // Reset the table rows to their original state (no highlight)
+                Tone.Transport.cancel(); // Clear previous schedules
+                Tone.Transport.start(); // Start the transport
+
+                // Function to schedule only the sound (no highlighting)
+                function schedulePart(notes, offsetTime, volume) {
+                    let currentPartTime = offsetTime; // Start each part at the given offset
+
+                    notes.forEach(note => {
+                        const synth = new Tone.Synth().connect(volume);
+
+                        // Schedule sound
+                        Tone.Transport.schedule(time => {
+                            synth.triggerAttackRelease(note.pitch, note.duration, time);
+                        }, currentPartTime); // Schedule the note at the part's current time
+
+                        currentPartTime += note.duration; // Increment the part's time
+                    });
+                }
+
+                // Schedule each part to start at time 0 (simultaneous playback)
+                const startTime = 0;
+                schedulePart(trebleParsed, startTime, trebleVolume);
+                schedulePart(altoParsed, startTime, altoVolume);
+                schedulePart(tenorParsed, startTime, tenorVolume);
+                schedulePart(bassParsed, startTime, bassVolume);
+            });
+        });
+    </script>
+    {% include 'footer.html' %}
+</body>
+</html>

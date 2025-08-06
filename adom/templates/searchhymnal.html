@@ -1,0 +1,233 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Learn your music notes for hymns in tonic solfa with FullChoir.com. Find hymns, practice singing, and improve your chorister skills through interactive tools and animations.">
+    <meta name="keywords" content="hymn search, music notes, tonic solfa, learn hymns, choristers, interactive hymns, hymns for choristers, music learning">
+    <meta name="author" content="FullChoir">
+    <meta name="google-site-verification" content="93ibMi3Nsgqh7ZZyYb08SeIc-4rCdMSRG7wzGdSIBsQ" />
+    <title>FullChoir - Learn Music Notes & Tonic Solfa Online</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom right, #eef2f3, #8e9eab);
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #0056b3;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .intro-text {
+            text-align: center;
+            color: #555;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .hymn-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .card-body {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            padding: 20px;
+        }
+
+        .card-title {
+            color: #0056b3;
+            font-size: 1.25rem;
+            margin-bottom: 15px;
+        }
+
+        .card-text {
+            font-size: 1rem;
+            flex-grow: 1;
+            max-height: 150px; /* Set a max height for the content */
+            overflow: hidden;   /* Hide content that exceeds the max height */
+            text-overflow: ellipsis; /* Add ellipsis for truncated content */
+            display: -webkit-box;
+            -webkit-line-clamp: 5; /* Limit to 5 lines of text (adjustable) */
+            -webkit-box-orient: vertical;
+        }
+
+        .highlight {
+            background-color: yellow;
+            font-weight: bold;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #888;
+            font-size: 1.2rem;
+        }
+
+        #loading {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #555;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-body a {
+            margin-top: auto;
+        }
+
+        .col-md-4 {
+            display: flex;
+            justify-content: center;
+        }
+
+        .form-control {
+            max-width: 400px;
+            margin: 0 auto 30px;
+            border: 2px solid #0056b3;
+            border-radius: 25px;
+            padding: 10px 20px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            box-shadow: 0 0 5px 2px rgba(0, 86, 179, 0.5);
+        }
+        
+    </style>
+</head>
+<body>
+
+<h1>FullChoir - Learn Music Notes</h1>
+<p class="intro-text">
+    Welcome to FullChoir, your go-to platform for learning and practicing hymns in tonic solfa. Explore a vast collection of hymns, search for your favorite songs, and improve your singing skills with interactive tools. Whether you're a beginner or an experienced chorister, FullChoir helps you master music notes with ease and confidence.
+</p>
+
+<div id="loading">Loading hymns...</div>
+
+<div id="hymnContainer" class="container" style="display: none;">
+    <input type="text" id="searchBox" class="form-control" placeholder="Search hymns..." />
+    <div class="row" id="hymnList">
+        <!-- Hymn Cards will be inserted dynamically -->
+    </div>
+</div>
+
+<!-- Add Fuse.js from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/fuse.js/dist/fuse.min.js"></script>
+
+<script>
+    const hymnContainer = document.getElementById('hymnContainer');
+    const loading = document.getElementById('loading');
+    let hymns = [];
+    let fuse; // For fuzzy searching
+
+    // Debounce function to limit search frequency
+    function debounce(func, wait) {
+        let timeout;
+        return function (...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+
+    // Fetch hymns from hymns.json
+    fetch('{% static "hymns.json" %}')
+        .then(response => response.json())
+        .then(data => {
+            hymns = data;
+
+            // Initialize Fuse.js with the hymns data
+            fuse = new Fuse(hymns, {
+                keys: ['title', 'content'], // Search in title and content
+                threshold: 0.3, // Adjust to control match flexibility (0 = exact, 1 = everything matches)
+                includeScore: true,
+                minMatchCharLength: 2
+            });
+
+            // Hide loading message and display hymn container
+            loading.style.display = 'none';
+            hymnContainer.style.display = 'block';
+
+            displayHymns(); // Display all hymns initially
+        })
+        .catch(error => {
+            console.error('Error loading hymns:', error);
+            loading.innerText = 'Failed to load hymns. Please try again later.';
+        });
+
+    // Display hymns based on Fuse.js search results
+    function displayHymns(filter = '') {
+        const hymnList = document.getElementById('hymnList');
+        hymnList.innerHTML = ''; // Clear any existing hymns
+
+        const fragment = document.createDocumentFragment(); // Use fragment for bulk DOM updates
+
+        let results = filter
+            ? fuse.search(filter).map(result => result.item) // Get matching hymns
+            : hymns; // Show all hymns if no filter is applied
+
+        results.forEach(hymn => {
+            const hymnCard = document.createElement('div');
+            hymnCard.classList.add('col-md-4');
+
+            const highlightFilter = new RegExp(filter, 'gi');
+            const contentHTML = hymn.content.replace(highlightFilter, match => `<span class="highlight">${match}</span>`);
+
+            hymnCard.innerHTML = `
+                <div class="card hymn-card">
+                    <div class="card-body">
+                        <p class="card-text">${contentHTML}</p>
+                        <a href="/song/${hymn.title}" class="btn btn-primary">View Details</a>
+                    </div>
+                </div>
+            `;
+            fragment.appendChild(hymnCard);
+        });
+
+        hymnList.appendChild(fragment); // Append all cards at once
+
+        // If no results, display no hymns found message
+        if (results.length === 0) {
+            hymnList.innerHTML = '<p class="no-results">No hymns found. Try different keywords.</p>';
+        }
+    }
+
+    // Add event listener for search input
+    const searchBox = document.getElementById('searchBox');
+    const debouncedSearch = debounce((event) => {
+        const filter = event.target.value.toLowerCase();
+        displayHymns(filter);
+    }, 300); // Adjust debounce delay as needed
+
+    searchBox.addEventListener('input', debouncedSearch);
+</script>
+
+</body>
+</html>
